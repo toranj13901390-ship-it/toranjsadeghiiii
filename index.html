@@ -1,0 +1,247 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PixelPlay | دنیای بازی</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090b16;color:#fff;
+ font-family:Tahoma,Arial,sans-serif;
+}
+header{
+ padding:22px 8%;display:flex;justify-content:space-between;
+ align-items:center;border-bottom:1px solid #25243b;
+}
+.logo{font-size:27px;font-weight:bold;color:#a78bfa}
+nav a{color:#aaa;text-decoration:none;margin:0 12px}
+.hero{text-align:center;padding:65px 15px 40px}
+.hero h1{font-size:38px;margin-bottom:12px}
+.hero h1 span{color:#a78bfa}
+.hero p{color:#aaa;line-height:2}
+.btn{
+ background:#8b5cf6;color:white;border:0;padding:13px 25px;
+ border-radius:10px;cursor:pointer;font-size:15px;
+}
+.games{
+ max-width:1100px;margin:20px auto;padding:15px;
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+ gap:20px;
+}
+.card{
+ background:#151629;border:1px solid #292943;
+ padding:23px;border-radius:17px;text-align:center;
+ transition:.25s;
+}
+.card:hover{transform:translateY(-7px);border-color:#8b5cf6}
+.emoji{font-size:65px;margin:12px}
+.card p{color:#aaa;line-height:1.8}
+.game{
+ display:none;max-width:600px;margin:30px auto;
+ padding:20px;text-align:center;background:#151629;
+ border-radius:18px;border:1px solid #33314f;
+}
+.game.active{display:block}
+#snake{
+ background:#080d18;border:2px solid #8b5cf6;
+ max-width:100%;width:400px;height:400px;
+}
+#board{
+ display:grid;grid-template-columns:repeat(3,90px);
+ justify-content:center;gap:8px;margin:20px;
+}
+.cell{
+ height:90px;background:#252440;border:0;border-radius:12px;
+ color:#a78bfa;font-size:35px;cursor:pointer;
+}
+#memory{
+ display:grid;grid-template-columns:repeat(4,65px);
+ justify-content:center;gap:9px;margin:20px;
+}
+.memory-card{
+ height:65px;background:#30274f;border:0;
+ border-radius:10px;font-size:27px;cursor:pointer;
+}
+.info{color:#bbb;margin:15px}
+footer{text-align:center;color:#777;padding:30px}
+button:hover{filter:brightness(1.2)}
+@media(max-width:500px){
+ .hero h1{font-size:27px}
+ #snake{height:auto}
+ #board{grid-template-columns:repeat(3,75px)}
+ .cell{height:75px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">🎮 PixelPlay</div>
+ <nav>
+  <a href="#">خانه</a>
+  <a href="#games">بازی‌ها</a>
+ </nav>
+</header>
+
+<section class="hero">
+ <h1>به دنیای <span>PixelPlay</span> خوش آمدی!</h1>
+ <p>بازی کن، رکورد بزن و قهرمان آرکید شو!</p>
+ <a href="#games"><button class="btn">شروع بازی 🚀</button></a>
+</section>
+
+<h2 style="text-align:center" id="games">🎯 انتخاب بازی</h2>
+
+<section class="games">
+ <div class="card">
+  <div class="emoji">🐍</div>
+  <h3>بازی مار</h3>
+  <p>مار را حرکت بده و غذا جمع کن!</p>
+  <button class="btn" onclick="openGame('snakeGame')">بازی کن</button>
+ </div>
+ <div class="card">
+  <div class="emoji">⭕</div>
+  <h3>بازی دوز</h3>
+  <p>با کامپیوتر مسابقه بده!</p>
+  <button class="btn" onclick="openGame('ticGame')">بازی کن</button>
+ </div>
+ <div class="card">
+  <div class="emoji">🧠</div>
+  <h3>بازی حافظه</h3>
+  <p>کارت‌های مشابه را پیدا کن!</p>
+  <button class="btn" onclick="openGame('memoryGame')">بازی کن</button>
+ </div>
+</section>
+
+<section class="game" id="snakeGame">
+ <h2>🐍 بازی مار</h2>
+ <p class="info">با کلیدهای جهت‌دار حرکت کن</p>
+ <p>امتیاز: <span id="score">0</span></p>
+ <canvas id="snake" width="400" height="400"></canvas>
+ <p><button class="btn" onclick="startSnake()">شروع دوباره</button></p>
+ <button class="btn" onclick="closeGames()">بازگشت</button>
+</section>
+
+<section class="game" id="ticGame">
+ <h2>⭕ بازی دوز</h2>
+ <p id="ticInfo" class="info">نوبت تو است (X)</p>
+ <div id="board"></div>
+ <button class="btn" onclick="resetTic()">شروع دوباره</button>
+ <button class="btn" onclick="closeGames()">بازگشت</button>
+</section>
+
+<section class="game" id="memoryGame">
+ <h2>🧠 بازی حافظه</h2>
+ <p class="info">کارت‌های مشابه را پیدا کن</p>
+ <div id="memory"></div>
+ <p id="memoryInfo">تعداد حرکت: 0</p>
+ <button class="btn" onclick="startMemory()">شروع دوباره</button>
+ <button class="btn" onclick="closeGames()">بازگشت</button>
+</section>
+
+<footer>
+ © 2026 PixelPlay | ساخته شده با ❤️
+</footer>
+
+<script>
+function openGame(id){
+ closeGames();
+ document.getElementById(id).classList.add('active');
+ if(id==='snakeGame') startSnake();
+ if(id==='ticGame') resetTic();
+ if(id==='memoryGame') startMemory();
+ document.getElementById(id).scrollIntoView({behavior:'smooth'});
+}
+function closeGames(){
+ document.querySelectorAll('.game').forEach(g=>g.classList.remove('active'));
+ stopSnake();
+}
+
+// SNAKE
+const canvas=document.getElementById('snake');
+const ctx=canvas.getContext('2d');
+let snake,food,dx,dy,score,timer;
+function stopSnake(){clearInterval(timer)}
+function startSnake(){
+ stopSnake();
+ snake=[{x:200,y:200},{x:180,y:200},{x:160,y:200}];
+ food={x:100,y:100};dx=20;dy=0;score=0;
+ document.getElementById('score').textContent=0;
+ drawSnake();
+ timer=setInterval(moveSnake,120);
+}
+function drawSnake(){
+ ctx.fillStyle='#080d18';ctx.fillRect(0,0,400,400);
+ ctx.fillStyle='#22c55e';
+ snake.forEach(s=>ctx.fillRect(s.x,s.y,18,18));
+ ctx.fillStyle='#f43f5e';
+ ctx.fillRect(food.x,food.y,18,18);
+}
+function moveSnake(){
+ const head={x:snake[0].x+dx,y:snake[0].y+dy};
+ if(head.x<0||head.x>=400||head.y<0||head.y>=400||
+ snake.some(s=>s.x===head.x&&s.y===head.y)){
+ stopSnake();alert('بازی تمام شد! امتیاز: '+score);return;
+ }
+ snake.unshift(head);
+ if(head.x===food.x&&head.y===food.y){
+ score+=10;
+ document.getElementById('score').textContent=score;
+ food={x:Math.floor(Math.random()*20)*20,y:Math.floor(Math.random()*20)*20};
+ }else snake.pop();
+ drawSnake();
+}
+document.addEventListener('keydown',e=>{
+ const keys={
+ ArrowUp:[0,-20],ArrowDown:[0,20],
+ ArrowLeft:[-20,0],ArrowRight:[20,0]
+ };
+ if(keys[e.key]){
+ e.preventDefault();
+ const [x,y]=keys[e.key];
+ if(x!==-dx||y!==-dy){dx=x;dy=y;}
+ }
+});
+
+// TIC TAC TOE
+let cells=[],turn='X',ticOver=false;
+function resetTic(){
+ cells=Array(9).fill('');
+ turn='X';ticOver=false;
+ document.getElementById('ticInfo').textContent='نوبت تو است (X)';
+ renderTic();
+}
+function renderTic(){
+ const board=document.getElementById('board');
+ board.innerHTML='';
+ cells.forEach((v,i)=>{
+ const b=document.createElement('button');
+ b.className='cell';b.textContent=v;
+ b.onclick=()=>ticMove(i);
+ board.appendChild(b);
+ });
+}
+function winner(){
+ const lines=[[0,1,2],[3,4,5],[6,7,8],
+ [0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ return lines.some(([a,b,c])=>cells[a]&&
+ cells[a]===cells[b]&&cells[a]===cells[c]);
+}
+function ticMove(i){
+ if(cells[i]||ticOver)return;
+ cells[i]='X';renderTic();
+ if(winner()){endTic('تو برنده شدی! 🎉');return;}
+ if(cells.every(Boolean)){endTic('مساوی شد!');return;}
+ turn='O';
+ document.getElementById('ticInfo').textContent='نوبت کامپیوتر...';
+ setTimeout(()=>{
+ if(ticOver)return;
+ let empty=cells.map((v,i)=>v?null:i).filter(v=>v!==null);
+ cells[empty[Math.floor(Math.random()*empty.length)]]='O';
+ renderTic();
+ if(winner()){endTic('کامپیوتر برنده شد!');return;}
+ if(cells.every(Boolean)){endTic('مساوی شد!');return;}
+ turn='X';
+ document.getElementById('ticInfo
+
