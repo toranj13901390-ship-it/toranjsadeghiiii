@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICE RUSH | Hockey</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#071522;color:white;font-family:Arial,sans-serif;text-align:center;overflow:hidden}
+header{padding:12px;background:#102b40;display:flex;justify-content:space-around;align-items:center}
+h1{font-size:22px;margin:5px;color:#75e5ff}
+#score{font-size:23px;font-weight:bold}
+canvas{display:block;margin:auto;background:#d9f4ff;width:min(96vw,900px);height:min(68vh,540px);border:5px solid #6cc9ed;border-radius:16px;touch-action:none}
+.controls{display:flex;justify-content:center;gap:12px;margin:12px}
+button{border:0;border-radius:12px;padding:13px 22px;background:#12a9d2;color:white;font-weight:bold;font-size:16px}
+button:active{background:#08728f;transform:scale(.96)}
+#pad{display:grid;grid-template-columns:repeat(3,60px);gap:5px;justify-content:center}
+#pad button{padding:12px}
+#message{color:#a7eaff;min-height:22px}
+</style>
+</head>
+<body>
+<header>
+<h1>🏒 ICE RUSH</h1>
+<div id="score">0 - 0</div>
+<div id="clock">60</div>
+</header>
+<p id="message">با کلیدهای جهت‌دار حرکت کن؛ با Space شوت بزن!</p>
+<canvas id="game" width="900" height="540"></canvas>
+<div class="controls">
+<div id="pad">
+<span></span><button data-key="up">▲</button><span></span>
+<button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<button id="shoot">شوت ⚡</button>
+<button id="boost">سرعت 🚀</button>
+<button id="restart">شروع دوباره</button>
+</div>
+</div>
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const scoreEl=document.getElementById("score");
+const clockEl=document.getElementById("clock");
+const message=document.getElementById("message");
+const keys={};
+let score=[0,0],time=60,last=0,ended=false,boost=false;
+const rink={x:35,y:35,w:830,h:470};
+const player={x:220,y:270,vx:0,vy:0,r:22,speed:390};
+const rival={x:680,y:270,vx:0,vy:0,r:22,speed:245};
+const puck={x:450,y:270,vx:0,vy:0,r:11};
+function resetPuck(){
+ puck.x=450;puck.y=270;puck.vx=(Math.random()>.5?1:-1)*220;puck.vy=(Math.random()-.5)*180;
+ player.x=220;player.y=270;rival.x=680;rival.y=270;
+}
+function drawRink(){
+ ctx.fillStyle="#eafaff";ctx.fillRect(0,0,900,540);
+ ctx.strokeStyle="#1586b3";ctx.lineWidth=5;ctx.strokeRect(rink.x,rink.y,rink.w,rink.h);
+ ctx.beginPath();ctx.moveTo(450,35);ctx.lineTo(450,505);ctx.stroke();
+ ctx.beginPath();ctx.arc(450,270,75,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle="#e45c6a";ctx.fillRect(35,205,12,130);ctx.fillRect(853,205,12,130);
+}
+function circle(obj,color){
+ ctx.beginPath();ctx.arc(obj.x,obj.y,obj.r,0,Math.PI*2);
+ ctx.fillStyle=color;ctx.fill();
+ ctx.strokeStyle="#16394c";ctx.lineWidth=3;ctx.stroke();
+}
+function movePlayer(dt){
+ let dx=(keys.right?1:0)-(keys.left?1:0);
+ let dy=(keys.down?1:0)-(keys.up?1:0);
+ const length=Math.hypot(dx,dy)||1;
+ const speed=boost?player.speed*1.65:player.speed;
+ player.vx=dx/length*speed;player.vy=dy/length*speed;
+ player.x+=player.vx*dt;player.y+=player.vy*dt;
+ player.x=Math.max(60,Math.min(840,player.x));
+ player.y=Math.max(60,Math.min(480,player.y));
+}
+function moveRival(dt){
+ let dx=puck.x-rival.x,dy=puck.y-rival.y;
+ let d=Math.hypot(dx,dy)||1;
+ rival.x+=dx/d*rival.speed*dt;
+ rival.y+=dy/d*rival.speed*dt;
+ rival.x=Math.max(60,Math.min(840,rival.x));
+ rival.y=Math.max(60,Math.min(480,rival.y));
+}
+function collide(a,b){
+ let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
+ if(d<a.r+b.r){
+  let nx=dx/d,ny=dy/d;
+  let overlap=a.r+b.r-d;
+  b.x+=nx*overlap;b.y+=ny*overlap;
+  b.vx+=nx*130;b.vy+=ny*130;
+ }
+}
+function shoot(){
+ let dx=puck.x-player.x,dy=puck.y-player.y;
+ let d=Math.hypot(dx,dy);
+ if(d<95){
+  dx=dx/d;dy=dy/d;
+  puck.vx=dx*760;puck.vy=dy*760;
+ }else{
+  puck.vx=620;puck.vy=(Math.random()-.5)*300;
+ }
+}
+function update(dt){
+ if(ended)return;
+ movePlayer(dt);moveRival(dt);
+ collide(player,puck);collide(rival,puck);
+ puck.x+=puck.vx*dt;puck.y+=puck.vy*dt;
+ puck.vx*=Math.pow(.985,dt*60);
+ puck.vy*=Math.pow(.985,dt*60);
+ if(puck.y<48||puck.y>492){puck.vy*=-.85;puck.y=Math.max(48,Math.min(492,puck.y))}
+ if(puck.x<35){
+  if(puck.y>205&&puck.y<335){score[1]++;resetPuck()}
+  else{puck.vx=Math.abs(puck.vx)*.9;puck.x=48}
+ }
+ if(puck.x>865){
+  if(puck.y>205&&puck.y<335){score[0]++;resetPuck()}
+  else{puck.vx=-Math.abs(puck.vx)*.9;puck.x=852}
+ }
+ scoreEl.textContent=score[0]+" - "+score[1];
+}
+function draw(){
+ drawRink();circle(player,"#087fc0");circle(rival,"#e34e54");circle(puck,"#17232d");
+ ctx.fillStyle="#fff";ctx.font="bold 13px Arial";ctx.textAlign="center";
+ ctx.fillText("YOU",player.x,player.y+4);ctx.fillText("AI",rival.x,rival.y+4);
+}
+function loop(now){
+ let dt=Math.min((now-last)/1000||0,0.035);last=now;
+ update(dt);draw();requestAnimationFrame(loop);
+}
+function tick(){
+ if(!ended&&time>0){time--;clockEl.textContent=time}
+ if(time<=0){ended=true;message.textContent="پایان بازی! نتیجه: "+score[0]+" - "+score[1]}
+}
+setInterval(tick,1000);
+window.addEventListener("keydown",e=>{
+ if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+ if(e.key==="ArrowUp"||e.key==="w")keys.up=true;
+ if(e.key==="ArrowDown"||e.key==="s")keys.down=true;
+ if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
+ if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
+ if(e.code==="Space")shoot();
+ if(e.key==="Shift")boost=true;
+});
+window.addEventListener("keyup",e=>{
+ if(e.key==="ArrowUp"||e.key==="w")keys.up=false;
+ if(e.key==="ArrowDown"||e.key==="s")keys.down=false;
+ if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
+ if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
+ if(e.key==="Shift")boost=false;
+});
+document.querySelectorAll("[data-key]").forEach(btn=>{
+ let k=btn.dataset.key;
+ const down=e=>{e.preventDefault();keys[k]=true};
+ const up=e=>{e.preventDefault();keys[k]=false};
+ btn.addEventListener("pointerdown",down);
+ btn.addEventListener("pointerup",up);
+ btn.addEventListener("pointerleave",up);
+ btn.addEventListener("pointercancel",up);
+});
+document.getElementById("shoot").onclick=shoot;
+document.getElementById("boost").onpointerdown=()=>boost=true;
+document.getElementById("boost").onpointerup=()=>boost=false;
+document.getElementById("boost").onpointerleave=()=>boost=false;
+document.getElementById("restart").onclick=()=>{
+ score=[0,0];time=60;ended=false;clockEl.textContent=time;
+ message.textContent="بازی شروع شد!";resetPuck();
+};
+resetPuck();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
